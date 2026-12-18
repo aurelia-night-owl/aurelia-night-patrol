@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurelia Night Patrol — a museum card heist · 夜巡牌局</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#070912;overflow:hidden;font-family:Georgia,'Times New Roman','Songti SC',serif;color:#e8e2d0}
+  #stage{position:relative;width:100vw;height:100vh;min-height:640px;background:
+    radial-gradient(1100px 480px at 50% -10%,#2b3358 0%,transparent 60%),
+    radial-gradient(700px 380px at 85% 110%,#1d1440 0%,transparent 60%),
+    linear-gradient(#0b0e1f,#070912 70%)}
+  /* museum columns + floor */
+  .col{position:absolute;top:64px;bottom:210px;width:54px;background:linear-gradient(90deg,#141a33,#232c52 45%,#10162c);border-left:1px solid #39436e;border-right:1px solid #39436e;opacity:.75}
+  .col:before,.col:after{content:"";position:absolute;left:-7px;right:-7px;height:16px;background:#2a3460;border:1px solid #46538a}
+  .col:before{top:-16px}.col:after{bottom:-16px}
+  #floor{position:absolute;left:0;right:0;bottom:196px;height:54px;background:linear-gradient(#1a2042,#0d1126);border-top:1px solid #3d4878;transform:perspective(300px) rotateX(38deg);transform-origin:top;opacity:.8}
+  /* top bar */
+  #topbar{position:absolute;top:0;left:0;right:0;height:62px;display:flex;align-items:center;gap:18px;padding:0 20px;background:linear-gradient(#141a38ee,#0d1126dd);border-bottom:1px solid #c9a44c66;z-index:5}
+  #title{font-size:21px;letter-spacing:2px;color:#f0d48a;white-space:nowrap}
+  #title small{display:block;font-size:11px;letter-spacing:4px;color:#9aa3c7}
+  .stat{text-align:center;min-width:74px}
+  .stat b{display:block;font-size:19px;color:#fff}
+  .stat span{font-size:10px;letter-spacing:2px;color:#9aa3c7;text-transform:uppercase}
+  #alertWrap{flex:1;max-width:340px}
+  #alertBar{height:12px;border:1px solid #c9a44c;border-radius:6px;background:#1a0f14;overflow:hidden}
+  #alertFill{height:100%;width:0%;background:linear-gradient(90deg,#c9a44c,#e06c3c,#d92b3a);transition:width .45s}
+  #alertLbl{font-size:10px;letter-spacing:2px;color:#e0a37a;text-transform:uppercase;margin-top:3px;text-align:center}
+  .iconBtn{background:#1b2247;border:1px solid #46538a;color:#e8e2d0;border-radius:8px;padding:7px 12px;cursor:pointer;font-family:inherit}
+  .iconBtn:hover{background:#28336b}
+  /* scene */
+  #scene{position:absolute;top:74px;left:0;right:0;bottom:250px}
+  #cases{position:absolute;left:50%;transform:translateX(-50%);top:26px;display:flex;gap:18px}
+  .case{width:88px;height:128px;background:linear-gradient(#ffffff14,#ffffff05);border:1px solid #8fa0d866;border-bottom:10px solid #3a2c14;border-radius:6px 6px 3px 3px;position:relative;display:flex;align-items:center;justify-content:center}
+  .case .gem{font-size:52px;color:#5fe3d0;text-shadow:0 0 18px #5fe3d0aa;transition:.4s}
+  .case.taken .gem{color:#39436e;text-shadow:none;transform:translateY(8px) scale(.8)}
+  .case .tag{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-size:9px;letter-spacing:2px;color:#9aa3c7}
+  #goalLbl{position:absolute;top:168px;left:0;right:0;text-align:center;font-size:14px;color:#cfe8e2;letter-spacing:1px}
+  #goalLbl b{color:#5fe3d0;font-size:17px}
+  /* guard track */
+  #track{position:absolute;left:50%;transform:translateX(-50%);top:206px;width:min(760px,86vw)}
+  #trackLbl{display:flex;justify-content:space-between;font-size:10px;letter-spacing:2px;color:#9aa3c7;text-transform:uppercase;margin-bottom:4px}
+  #rail{position:relative;height:34px;background:#10162e;border:1px solid #39436e;border-radius:17px}
+  .zone{position:absolute;top:0;bottom:0;border-right:1px dashed #39436e}
+  #guard{position:absolute;top:-14px;left:37.5%;transform:translateX(-50%);font-size:40px;transition:left .7s cubic-bezier(.4,0,.2,1);filter:drop-shadow(0 0 8px #000);z-index:2}
+  #beam{position:absolute;top:6px;width:120px;height:22px;background:linear-gradient(90deg,#ffe9a355,transparent);clip-path:polygon(0 40%,100% 0,100% 100%,0 60%);transition:left .7s;z-index:1}
+  #intent{margin-top:8px;text-align:center;font-size:14px;color:#f0d48a;min-height:20px}
+  #event{position:absolute;top:70px;left:50%;transform:translateX(-50%);background:#1b2247e6;border:1px solid #c9a44c;border-radius:10px;padding:8px 18px;font-size:15px;color:#ffe9a3;opacity:0;transition:opacity .3s;pointer-events:none;z-index:6;white-space:nowrap}
+  #event.show{opacity:1}
+  /* log + piles */
+  #log{position:absolute;right:16px;top:84px;width:238px;background:#0d1126bb;border:1px solid #2a3460;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.55;color:#b9c2e4;z-index:4}
+  #log h3{font-size:11px;letter-spacing:3px;color:#c9a44c;margin-bottom:5px}
+  #log div{border-top:1px dotted #2a3460;padding:2px 0}
+  #piles{position:absolute;left:18px;top:96px;display:flex;flex-direction:column;gap:12px;z-index:4}
+  .pile{width:74px;height:100px;border-radius:9px;border:1px solid #c9a44c;background:repeating-linear-gradient(45deg,#1b2247 0 8px,#232c52 8px 16px);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 6px 14px #000a}
+  .pile b{font-size:24px;color:#f0d48a}.pile span{font-size:9px;letter-spacing:2px;color:#9aa3c7}
+  .pile.discard{background:repeating-linear-gradient(45deg,#241a2e 0 8px,#2e2138 8px 16px);border-color:#6e5a8a}
+  /* hand */
+  #handZone{position:absolute;left:0;right:0;bottom:0;height:252px;background:linear-gradient(transparent,#05060f 34%);z-index:5}
+  #hand{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;justify-content:center;align-items:flex-end;height:238px}
+  .card{position:relative;width:148px;height:212px;margin:0 -14px;border-radius:13px;padding:10px 11px;cursor:pointer;flex:none;
+    background:linear-gradient(165deg,#252e58,#141a38 60%,#0e1330);border:2px solid #8a93b8;
+    box-shadow:0 10px 22px #000c;transition:transform .18s,box-shadow .18s;transform-origin:50% 120%}
+  .card:hover{transform:translateY(-34px) rotate(0deg) scale(1.06)!important;z-index:30;box-shadow:0 22px 34px #000d,0 0 0 2px #f0d48a}
+  .card.uncommon{border-color:#5fe3d0;background:linear-gradient(165deg,#173f42,#101a38 62%,#0e1330)}
+  .card.rare{border-color:#f0d48a;background:linear-gradient(165deg,#4a3a14,#1c1838 58%,#100e2c);box-shadow:0 10px 22px #000c,0 0 18px #c9a44c44}
+  .card.disabled{filter:grayscale(.75) brightness(.62);cursor:not-allowed}
+  .cost{position:absolute;top:-10px;left:-10px;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a3,#c9a44c 65%,#8a6d24);color:#241a04;font-weight:bold;font-size:19px;display:flex;align-items:center;justify-content:center;border:2px solid #f0d48a;z-index:2}
+  .cname{font-size:15.5px;line-height:1.15;color:#fff;min-height:36px;padding-left:22px}
+  .cname small{display:block;font-size:11px;color:#9aa3c7;letter-spacing:2px}
+  .art{height:64px;margin:5px 0;border-radius:8px;background:radial-gradient(circle at 50% 65%,#3d4878,#141a38 75%);border:1px solid #39436e;display:flex;align-items:center;justify-content:center;font-size:42px;color:#f0d48a;text-shadow:0 0 14px #c9a44c88}
+  .uncommon .art{color:#5fe3d0;text-shadow:0 0 14px #5fe3d088}
+  .ctext{font-size:12.8px;line-height:1.42;color:#d8def5;min-height:54px}
+  .ctext b{color:#5fe3d0}.ctext i{color:#e0a37a;font-style:normal}
+  .rarity{position:absolute;bottom:7px;left:0;right:0;text-align:center;font-size:9px;letter-spacing:3px;color:#9aa3c7;text-transform:uppercase}
+  .exhaustTag{color:#e08ac0}
+  .ghost{position:fixed;z-index:60;pointer-events:none;transition:all .38s ease-in}
+  /* action buttons */
+  #actions{position:absolute;right:22px;bottom:64px;display:flex;flex-direction:column;gap:12px;z-index:8}
+  .bigBtn{font-family:inherit;font-size:17px;letter-spacing:1px;padding:14px 26px;border-radius:12px;cursor:pointer;border:2px solid #c9a44c;background:linear-gradient(#3a2c14,#241a04);color:#ffe9a3;box-shadow:0 8px 18px #000a}
+  .bigBtn:hover:not(:disabled){background:linear-gradient(#54401c,#33240a)}
+  .bigBtn:disabled{opacity:.38;cursor:not-allowed}
+  #escapeBtn{border-color:#5fe3d0;background:linear-gradient(#0f3a3a,#07272a);color:#b8fff2}
+  #escapeBtn.ready{animation:pulse 1s infinite alternate}
+  @keyframes pulse{from{box-shadow:0 0 6px #5fe3d066}to{box-shadow:0 0 26px #5fe3d0cc}}
+  #hint{position:absolute;left:22px;bottom:18px;font-size:12px;color:#7d87b3;z-index:8;line-height:1.6}
+  /* overlays */
+  .overlay{position:absolute;inset:0;background:#05060fd9;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:50;text-align:center;padding:24px}
+  .overlay h1{font-size:52px;letter-spacing:4px;color:#f0d48a;text-shadow:0 0 30px #c9a44c66}
+  .overlay h2{font-size:17px;letter-spacing:8px;color:#9aa3c7;margin:8px 0 22px;font-weight:normal}
+  .overlay p{max-width:620px;font-size:16.5px;line-height:1.75;color:#d8def5}
+  .overlay p b{color:#5fe3d0}.overlay p i{color:#e0a37a;font-style:normal}
+  .overlay .bigBtn{margin-top:28px;font-size:20px;padding:16px 44px}
+  .hidden{display:none!important}
+  #scoreLine{font-size:20px;color:#ffe9a3;margin-top:10px}
+  @media (max-width:1100px){#log{display:none}.card{width:128px;height:196px;margin:0 -20px}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="col" style="left:6%"></div><div class="col" style="left:24%"></div>
+  <div class="col" style="right:24%"></div><div class="col" style="right:6%"></div>
+  <div id="floor"></div>
+
+  <div id="topbar">
+    <div id="title">AURELIA NIGHT PATROL<small>夜巡牌局 · CARD HEIST</small></div>
+    <div class="stat"><b id="turnVal">–</b><span>Night 回合</span></div>
+    <div class="stat"><b id="energyVal">–</b><span>Focus 精力</span></div>
+    <div class="stat"><b id="gemVal">–</b><span>Gems 宝石</span></div>
+    <div id="alertWrap"><div id="alertBar"><div id="alertFill"></div></div><div id="alertLbl">Alert 警戒 0 / 8</div></div>
+    <button class="iconBtn" id="muteBtn" title="Sound">♪</button>
+    <button class="iconBtn" id="restartBtn">↻ Restart 重开</button>
+  </div>
+
+  <div id="scene">
+    <div id="cases"></div>
+    <div id="goalLbl"></div>
+    <div id="track">
+      <div id="trackLbl"><span>Far 远</span><span>Patrolling 巡逻</span><span>Near 靠近</span><span>On top of you 贴脸</span></div>
+      <div id="rail">
+        <div class="zone" style="left:25%;width:25%"></div><div class="zone" style="left:50%;width:25%"></div><div class="zone" style="left:75%;width:25%;border-right:none"></div>
+        <div id="beam"></div><div id="guard">♞</div>
+      </div>
+      <div id="intent"></div>
+    </div>
+  </div>
+  <div id="event"></div>
+
+  <div id="piles">
+    <div class="pile"><b id="deckVal">0</b><span>DECK 牌堆</span></div>
+    <div class="pile discard"><b id="discardVal">0</b><span>DISCARD 弃牌</span></div>
+  </div>
+  <div id="log"><h3>HEIST LOG 夜盗日志</h3><div id="logBody"></div></div>
+
+  <div id="handZone">
+    <div id="hand"></div>
+    <div id="actions">
+      <button class="bigBtn" id="escapeBtn" disabled>◆ Escape 逃出 (1)</button>
+      <button class="bigBtn" id="endBtn">End Turn 结束回合 ▸</button>
+    </div>
+    <div id="hint">Click a card to play · 点牌打出<br>Keys 1–7 play · E end turn · R restart</div>
+  </div>
+
+  <div class="overlay" id="titleOv">
+    <h1>AURELIA NIGHT PATROL</h1>
+    <h2>夜 巡 牌 局</h2>
+    <p>One thief, one deck, nine hours till dawn. Play cards to steal <b>7 gems ◆</b>,
+    keep the <i>Alert 警戒</i> below 8, watch the guard's patrol — loud cards raise
+    <i>Noise 噪声</i>, and the closer he is at turn's end, the more Alert you gain.
+    Then hit <b>Escape</b> before sunrise.</p>
+    <p style="margin-top:10px;color:#9aa3c7">偷满 7 颗宝石、警戒别满、天亮前逃出去。</p>
+    <button class="bigBtn" id="startBtn">Begin the Heist 开始夜盗</button>
+  </div>
+
+  <div class="overlay hidden" id="endOv">
+    <h1 id="endTitle"></h1>
+    <h2 id="endSub"></h2>
+    <p id="endText"></p>
+    <div id="scoreLine"></div>
+    <button class="bigBtn" id="againBtn">Play Again 再来一局</button>
+  </div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
