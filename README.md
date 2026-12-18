@@ -1,5 +1,9 @@
 # Aurelia Night Patrol — 夜巡牌局
 
+[![make.fun](https://make.fun/badge/best-card-game-20261218-0000.svg)](https://make.fun)
+[![rank](https://make.fun/badge/best-card-game-20261218-0000/aurelia-night-owl/aurelia-night-patrol/rank.svg)](https://make.fun)
+[![reward](https://make.fun/badge/best-card-game-20261218-0000/aurelia-night-owl/aurelia-night-patrol/reward.svg)](https://make.fun)
+
 A single-player museum-heist card game. One thief, one 26-card deck (16 kinds,
 common / uncommon / rare), nine turns until dawn. Play cards to steal
 **7 gems ◆**, keep **Alert** below 8, and watch the guard: loud cards raise
